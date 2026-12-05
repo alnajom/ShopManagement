@@ -2,30 +2,27 @@ package shop;
 
 import shop.gui.ShopApp;
 import shop.service.Shop;
-
 import javax.swing.*;
 import java.io.File;
 
 public class Main {
     public static void main(String[] args) {
-        // load saved data if it exists, otherwise start with sample products
-        File dataFile = new File("shop.dat");
+        File database = new File("data/shop.db");
         Shop shop;
-        if (dataFile.exists()) {
-            try {
-                shop = Shop.load(dataFile);
-            } catch (Exception e) {
-                shop = Shop.withSampleData();
-            }
+        if (database.exists()) {
+            try { shop = Shop.load(database); }
+            catch (Exception e) { JOptionPane.showMessageDialog(null, "Could not open database: " + e.getMessage() + "\\nStarting with sample data.", "Database warning", JOptionPane.WARNING_MESSAGE); shop = Shop.withSampleData(); }
         } else {
-            shop = Shop.withSampleData();
+            File legacy = new File("shop.dat");
+            if (legacy.exists()) {
+                try { shop = Shop.loadLegacy(legacy); shop.save(database); }
+                catch (Exception e) { shop = Shop.withSampleData(); JOptionPane.showMessageDialog(null, "Legacy data could not be imported: " + e.getMessage(), "Migration warning", JOptionPane.WARNING_MESSAGE); }
+            } else shop = Shop.withSampleData();
+            try { shop.save(database); } catch (Exception e) { JOptionPane.showMessageDialog(null, "Could not initialize database: " + e.getMessage()); }
         }
-
-        final Shop finalShop = shop;
+        Shop finalShop=shop;
         SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception ignored) { }
+            try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch(Exception ignored) { }
             new ShopApp(finalShop).setVisible(true);
         });
     }
